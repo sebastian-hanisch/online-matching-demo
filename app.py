@@ -133,8 +133,8 @@ st.title("📬 Online-Matching – entscheiden, bevor man alles weiß")
 st.markdown(
     """
 Die Ungarische Methode kennt **alle** Aufträge vorab und findet die beste Zuordnung. In der Praxis **kommen Aufträge nacheinander**, und jede Zusage ist **sofort und unwiderruflich**: ein Fahrzeug wird zugeteilt, bevor der nächste Auftrag bekannt ist.
-Das kostet etwas, und die Demo misst, wie viel. Die einfachste Regel, **Greedy** (das nächste freie Fahrzeug), findet mindestens **die Hälfte** der möglichen Paare - und auf der **Treppe** genau die Hälfte, weil sie immer das Fahrzeug verbraucht, das später am dringendsten gebraucht wird.
-**Ranking** zieht dazu eine zufällige feste Rangfolge der Fahrzeuge und erreicht im Erwartungswert **1 − 1/e ≈ 63 %**, gegen jede Reihenfolge. **Batching** sammelt ein paar Aufträge und löst diesen Stapel optimal. Und wenn Fahrzeuge nach der Fahrt **wieder frei werden**, kommt eine Zeitdimension dazu.
+Das kostet etwas, und die Demo misst, wie viel. Die einfachste Regel, **Greedy** (das nächste freie Fahrzeug), findet mindestens **die Hälfte** der möglichen Paare - und auf der **Treppe** genau die Hälfte (bei ungerader Zahl aufgerundet), weil sie immer das Fahrzeug verbraucht, das später am dringendsten gebraucht wird.
+**Ranking** zieht dazu eine zufällige feste Rangfolge der Fahrzeuge und erreicht im Erwartungswert mindestens **1 − 1/e ≈ 63 %** der möglichen Paare, für jede Reihenfolge, die ohne Kenntnis der gezogenen Rangfolge festliegt. **Batching** sammelt ein paar Aufträge und löst diesen Stapel optimal. Und wenn Fahrzeuge nach der Fahrt **wieder frei werden**, kommt eine Zeitdimension dazu.
 """
 )
 st.caption(
@@ -147,7 +147,7 @@ with st.expander("So funktioniert Online-Matching", expanded=True):
     st.markdown(
         """
 1. **Die Fahrzeuge sind bekannt, die Aufträge kommen nacheinander.** Beim Eintreffen sieht die Regel nur die Zeile des neuen Auftrags: welche freien Fahrzeuge ihn erreichen und wie lange sie brauchen.
-2. **Sofort und unwiderruflich:** der Auftrag bekommt ein Fahrzeug oder wird abgelehnt. Nichts wird später umgehängt (mit Umhängen wäre es das Offline-Optimum).
+2. **Sofort und unwiderruflich:** der Auftrag bekommt ein Fahrzeug oder wird abgelehnt. Nichts wird später umgehängt (mit Umhängen erreichte man die Paarzahl des Offline-Optimums, nicht unbedingt dessen Kosten).
 3. **Greedy** nimmt das billigste freie Fahrzeug in Reichweite, **Ranking** das am besten platzierte einer zufällig gezogenen Rangfolge (kostenblind), **Batching** sammelt ein Fenster von Aufträgen und ordnet es den freien Fahrzeugen optimal zu (Ungarische Methode).
 4. **Die Reihenfolge entscheidet:** zufällig, gegnerisch (flexible Aufträge zuerst: sie nehmen den starren die Fahrzeuge weg), starre zuerst oder von links nach rechts über die Karte.
 5. **Mit Zeit:** ein zugeordnetes Fahrzeug ist eine feste Belegungszeit D belegt und steht danach am Ort des Auftrags wieder bereit. Der Maßstab ist dann das im Nachhinein beste Ergebnis (Min-Cost-Flow).
@@ -185,7 +185,7 @@ with st.sidebar:
         st.session_state[KEPT["m_slider"]] = m
         seed_widget("reach_slider")
         reach = st.slider("Reichweite [min]", *bounds("reach_slider"), key="reach_slider", step=5,
-                          help="Wie weit ein Paar höchstens auseinander liegen darf. Je kleiner, desto weniger Alternativen hat ein Auftrag - und desto weniger kann eine falsche Wahl anrichten (bei 10 und bei 150 ist Greedy fast oder ganz optimal bei den Paaren, bei 40 verliert er).")
+                          help="Wie weit ein Paar höchstens auseinander liegen darf. Je kleiner, desto weniger Alternativen hat ein Auftrag. Bei den Paaren verliert Greedy bei 10 wenig, bei 40 mehr und bei 150 nichts (100 feste Karten, 20 Fahrzeuge, 20 Aufträge).")
         st.session_state[KEPT["reach_slider"]] = reach
         seed_widget("ballung_slider")
         ballung = st.slider("Ballung [%]", *bounds("ballung_slider"), key="ballung_slider", step=25, help="0 = Fahrzeuge und Aufträge gleichmäßig verteilt, 100 = alle um drei Stadtteile gruppiert.")
@@ -380,7 +380,7 @@ st.markdown("---")
 
 st.markdown("## 🎯 Wie gut ist die Regel?")
 if dynamic:
-    st.caption("Der Maßstab ist das im Nachhinein beste Ergebnis unter denselben Regeln der Belegung (Zuordnung bei Ankunft, feste Belegungszeit): erst möglichst viele bediente Aufträge, dann die geringste Fahrzeit (Min-Cost-Flow). Ein Verhältnis der Kosten gibt es nicht, weil sich die Zahl der bedienten Aufträge unterscheidet: die Fahrzeit steht je bedientem Auftrag.")
+    st.caption("Der Maßstab ist das im Nachhinein beste Ergebnis unter denselben Regeln der Belegung (Zuordnung bei Ankunft, feste Belegungszeit): erst möglichst viele bediente Aufträge, dann die geringste Fahrzeit (Min-Cost-Flow). Ein Verhältnis der Kosten bildet die Demo nicht, weil sich die Zahl der bedienten Aufträge unterscheidet: die Fahrzeit steht je bedientem Auftrag.")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Bediente Aufträge", f"{d['served']} von {d['opt_served']}", delta=f"{d['lost']} weniger als im Nachhinein" if d["lost"] else "so viele wie im Nachhinein", delta_color="off")
     m2.metric("Anteil", _f(d["quotient"]) if d["quotient"] is not None else "–", help="Bediente Aufträge der Regel geteilt durch die im Nachhinein bestmöglichen.")
@@ -405,7 +405,7 @@ if dynamic:
             p2.metric("Ranking: Anteil (Mittel | Median)", f"{_f(ds['ranking_q_mean'], 3)} | {_f(ds['ranking_q_median'], 3)}", delta=f"schlechteste Karte {_f(ds['ranking_q_worst'], 3)}", delta_color="off", help="Erwartung über 10 Rangfolgen je Karte.")
             p3.metric("Fahrzeit je Auftrag", f"Greedy {_f(ds['deadhead_greedy'], 1)} | Ranking {_f(ds['deadhead_ranking'], 1)}", delta=f"im Nachhinein {_f(ds['deadhead_opt'], 1)} min", delta_color="off")
 else:
-    st.caption("**Gütequotient der Paare** = Paare der Regel geteilt durch die Paare des Offline-Optimums. **Prämie** = Mehrkosten gegenüber der billigsten Paarung mit derselben Paarzahl (Kosten sind über verschiedene Paarzahlen nicht vergleichbar). Ein Wettbewerbsverhältnis gibt es nur für die Paare; für die Kosten lässt sich keines angeben.")
+    st.caption("**Gütequotient der Paare** = Paare der Regel geteilt durch die Paare des Offline-Optimums. **Prämie** = Mehrkosten gegenüber der billigsten Paarung mit derselben Paarzahl (Kosten sind über verschiedene Paarzahlen nicht vergleichbar). Ein Wettbewerbsverhältnis nennt die Demo nur für die Paare.")
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Paare (Regel)", f"{d['count']} von {d['opt_count']}", delta=f"{d['lost']} weniger als das Optimum" if d["lost"] else "so viele wie das Optimum", delta_color="off",
               help="Greedy und Ranking sind maximale Regeln (kein Auftrag wird bei freiem möglichen Fahrzeug abgelehnt), finden also mindestens die Hälfte der möglichen Paare.")
@@ -466,7 +466,7 @@ if not fixed and not dynamic:
         c1.plotly_chart(build_window_sweep(wrows), width="stretch", key="om_window_chart")
         c2.table({"Fenster w": [r["w"] for r in wrows], "Quotient Mittel": [_f(r["q_mean"], 3) for r in wrows], "schlechteste Karte": [_f(r["q_worst"], 3) for r in wrows], "Prämie Mittel": [_pct(r["premium_mean"], 1) for r in wrows],
                   "größeres Fenster schlechter": ["–" if r["fewer_than_prev"] is None else f"{r['fewer_than_prev']} Karten" for r in wrows], "angesehene Kanten": [_int(r["scanned"]) for r in wrows]})
-        st.caption("Im statischen Modell kostet Warten nichts: mehr Fenster heißt mehr Information. Im Mittel wächst der Quotient mit dem Fenster (ab m Aufträgen ist es das Offline-Optimum), je Karte nicht immer: ein größeres Fenster kann weniger Paare finden. Der Aufwand wächst mit.")
+        st.caption("Im statischen Modell kostet Warten nichts: mehr Fenster heißt mehr Information. Ab m Aufträgen ist das Fenster das Offline-Optimum. Ein größeres Fenster ist nicht immer besser, weder je Karte noch für jeden Schritt im Mittel; die Tabelle zeigt es für die gerechneten Fenster.")
 
 if st.button("Die Treppe: wie schlecht wird Greedy, wie gut Ranking? (n bis 160)", key="stairs_start"):
     st.session_state["stairs_on"] = True
@@ -479,7 +479,7 @@ if st.session_state.get("stairs_on"):
     st.caption("Auf der Treppe erreicht Auftrag t genau die Fahrzeuge 0 bis n − t − 1. Greedy nimmt für jeden das nächste, also das flexibelste Fahrzeug, und findet ⌈n/2⌉ von n Paaren. Ranking liegt im Erwartungswert von oben über 1 − 1/e ≈ 0,632 (bis n = 8 exakt über alle Rangfolgen, darüber Monte Carlo mit 2000 Ziehungen).")
     st.table({"n = 20, abstrakte Treppe": ["Flexible zuerst", "Starre zuerst", "Zufällige Reihenfolge"] , "Greedy": [sarr["flex"]["greedy"], sarr["rigid"]["greedy"], _f(sarr["random"]["greedy"], 1)],
               "Ranking (Mittel)": [_f(sarr["flex"]["ranking"], 1), _f(sarr["rigid"]["ranking"], 1), _f(sarr["random"]["ranking"], 1)]})
-    st.caption("Batching in der schlechtesten Reihenfolge (Fenster " + ", ".join(f"{wk}: {v}" for wk, v in sarr["batch"].items()) + " Paare von 20): das Batch-Optimum wählt die billigen Fahrzeuge - und die sind die flexiblen. Erst ein Fenster über die ganze Treppe hilft.")
+    st.caption("Batching, flexible zuerst (Fenster " + ", ".join(f"{wk}: {v}" for wk, v in sarr["batch"].items()) + " Paare von 20): das Batch-Optimum wählt die billigen Fahrzeuge - und die sind die flexiblen. Andere Fenster helfen teilweise (3: 11, 7: 13, 19: 19 Paare), alle 20 Paare gibt erst das Fenster über die ganze Treppe.")
 
 if not fixed and not dynamic:
     if st.button("Ankunftsmodelle im Vergleich (40 Karten)", key="arr_start"):
@@ -491,7 +491,7 @@ if not fixed and not dynamic:
         c1.plotly_chart(build_arrival_bars(arows, C.ARR_LABELS), width="stretch", key="om_arrival_chart")
         c2.table({"Ankunft": [C.ARR_LABELS.get(r["arr"], "Schlechteste gefundene") for r in arows], "Greedy": [_f(r["greedy"]["q_mean"], 3) for r in arows], "Greedy schlechteste Karte": [_f(r["greedy"]["q_worst"], 3) for r in arows],
                   "Ranking": [_f(r["ranking"]["q_mean"], 3) for r in arows], "Batching 10": [_f(r["batch"]["q_mean"], 3) for r in arows], "Greedy-Prämie": [_pct(r["greedy"]["premium_mean"], 1) for r in arows]})
-        st.caption("Mittlerer Gütequotient der Paare über 40 feste Karten; Batching mit Fenster 10. Die letzte Zeile ist eine per Bergsteigen (300 Vertauschungen) gefundene schlechte Reihenfolge für Greedy - auf Zufallskarten fällt Greedy damit nicht annähernd auf 1/2; das gelingt nur der Treppe.")
+        st.caption("Mittlerer Gütequotient der Paare über 40 feste Karten; Batching mit Fenster 10. Die letzte Zeile ist eine per Bergsteigen (300 Vertauschungen) gefundene schlechte Reihenfolge für Greedy - auf diesen Zufallskarten fällt Greedy damit nicht auf 1/2; dorthin bringt es die gebaute Treppe.")
 
 if not fixed and dynamic:
     if st.button("Belegungszeit von 1 bis 121 Minuten durchfahren (100 Karten je Wert, dauert einige Sekunden)", key="dyn_start"):
@@ -523,13 +523,13 @@ st.markdown(
     """
 | Annahme | Was passiert, wenn sie verletzt ist | Wer setzt an |
 |---|---|---|
-| **Die Fahrzeuge sind vorab bekannt** | Tauchen auch Fahrzeuge erst nach und nach auf, beidseitig online, ist das Problem schwerer (Vertex-Arrival-Varianten). | (nicht gebaut) |
-| **Zusagen sind unwiderruflich** | Darf man umhängen (Verbesserungsweg je Ankunft), erreicht man auf jeder Reihenfolge das Offline-Optimum: der Preis ist die Unwiderruflichkeit, nicht die Reihenfolge. | **Verbesserungswege**, **Ungarische Methode** (gebaut) |
+| **Die Fahrzeuge sind vorab bekannt** | Tauchen auch Fahrzeuge erst nach und nach auf (beidseitig online, Vertex Arrival), ist es ein anderes Modell, das die Demo nicht abdeckt. | (nicht gebaut) |
+| **Zusagen sind unwiderruflich** | Darf man umhängen (Verbesserungsweg je Ankunft), erreicht man auf jeder Reihenfolge die Paarzahl des Offline-Optimums (nicht dessen Kosten): bei den Paaren ist der Preis die Unwiderruflichkeit, nicht die Reihenfolge. | **Verbesserungswege**, **Ungarische Methode** (gebaut) |
 | **Es wird immer bedient, wenn möglich** | Wer bewusst ablehnt, um ein Fahrzeug für später zu sparen, braucht Wissen über die Zukunft. | (Vorhersage, nicht gebaut) |
-| **Die Reihenfolge ist zufällig oder gegnerisch** | Bei i. i. d. gezogenen Aufträgen aus einer bekannten Verteilung geht mehr als 1 − 1/e; im Worst Case nicht. Auf Zufallskarten ist die gegnerische Reihenfolge harmlos, nur die Treppe erreicht 1/2. | (nicht gebaut) |
-| **Feste Belegungszeit, Fahrzeug bleibt am Ort** | Hängt die Belegung von Fahrt und Service ab oder kehren Fahrzeuge zum Depot zurück, wird schon das Offline-Problem NP-schwer. | Routenplanung |
+| **Die Reihenfolge ist zufällig oder gegnerisch** | Bei i. i. d. gezogenen Aufträgen aus einer bekannten Verteilung geht mehr als 1 − 1/e (Feldman u. a. 2009: 0,67 mit hoher Wahrscheinlichkeit, bei ganzzahligen erwarteten Anzahlen je Auftragstyp); im Worst Case nicht. Auf den untersuchten Zufallskarten liegt Greedy auch bei flexiblen zuerst im Mittel bei 0,83; auf 1/2 bringt ihn die gebaute Treppe. | (nicht gebaut) |
+| **Feste Belegungszeit, Fahrzeug bleibt am Ort** | Hängt die Belegung von Fahrt und Service ab oder kehren Fahrzeuge zum Depot zurück, trägt die Flussformulierung der Demo nicht mehr: wann und von wo ein Fahrzeug wieder frei ist, hängt dann davon ab, welches es ist und was es zuletzt bedient hat. | Routenplanung |
 | **Im Modell mit Zeit wird sofort entschieden** | Wartet man auf ein frei werdendes Fahrzeug, kann man mehr Aufträge bedienen als der Sofort-Maßstab - der Vergleich wäre nicht mehr fair. | (nicht gebaut) |
-| **Nur Paare zählen** | Für die Kosten gibt es kein festes Wettbewerbsverhältnis, und Ranking ist kostenblind (deutlich teurer als Greedy); kanten- und knotengewichtete Varianten sind eigene Verfahren. | (nicht gebaut) |
+| **Nur Paare zählen** | Für die Kosten nennt die Demo kein Wettbewerbsverhältnis, und Ranking ist kostenblind (deutlich teurer als Greedy); kanten- und knotengewichtete Varianten sind eigene Verfahren. | (nicht gebaut) |
 """
 )
 st.caption("Die Matching-Linie ist inzwischen vollständig gebaut (13 Stücke): die Wurzel (Greedy-Matching), die Verbesserungswege, Hopcroft–Karp, die Ungarische Methode, der Auktionsalgorithmus, Blossom, Gewichteter Blossom, Gale–Shapley, Stabile Mitbewohner, Krankenhaus-Zulassung, Top Trading Cycles, Nierentausch und diese Demo.")
@@ -541,13 +541,13 @@ with st.expander("📐 Mathematische Formulierung"):
         r"""
 **Modell.** Bipartiter Graph mit Fahrzeugen $V$ (vorab bekannt) und Aufträgen $O$, die in einer Reihenfolge $\pi$ eintreffen; ein Paar $(v,o)$ ist möglich, wenn die Fahrzeit höchstens die Reichweite beträgt. Beim Eintreffen von $o$ sieht die Regel nur seine Nachbarn $N(o)$ und die früheren Entscheidungen und wählt sofort und unwiderruflich ein freies $v\in N(o)$ oder lehnt ab. Ziel: erst $|M|$ maximal, dann $c(M)$ minimal (lexikografisch).
 
-**Gütequotient.** $\rho = |M_{\text{online}}|/\nu$ mit $\nu$ = Größe des größtmöglichen Matchings (Offline). Für die Kosten gibt es kein festes Verhältnis; sie werden als Prämie $(c(M)-\sum_{i\le k}W_i)/\sum_{i\le k}W_i$ gegenüber der billigsten Paarung mit $k=|M|$ Paaren gemessen ($W_i$ = Grenzkosten der Ungarischen Methode).
+**Gütequotient.** $\rho = |M_{\text{online}}|/\nu$ mit $\nu$ = Größe des größtmöglichen Matchings (Offline). Für die Kosten bildet die Demo kein Verhältnis zum Optimum, weil sich die Paarzahlen unterscheiden können; sie werden als Prämie $(c(M)-\sum_{i\le k}W_i)/\sum_{i\le k}W_i$ gegenüber der billigsten Paarung mit $k=|M|$ Paaren gemessen ($W_i$ = Grenzkosten der Ungarischen Methode).
 
-**Greedy.** Jede maximale Regel liefert ein maximales Matching, also mindestens $\nu/2$ Paare. Das ist scharf: auf der **Treppe** ($o_t$ erreicht genau $v_0,\dots,v_{n-t-1}$, Kosten streng steigend im Index) nimmt Greedy für $o_0$ das billigste, also flexibelste $v_0$, für $o_1$ das Fahrzeug $v_1$ usw. und findet $\lceil n/2\rceil$ von $n$ Paaren; $\rho\to 1/2$. Kein deterministisches Verfahren ist besser als $1/2$ im Worst Case.
+**Greedy.** Jede maximale Regel liefert ein maximales Matching, also mindestens $\nu/2$ Paare. Das ist scharf: auf der **Treppe** ($o_t$ erreicht genau $v_0,\dots,v_{n-t-1}$, Kosten streng steigend im Index) nimmt Greedy für $o_0$ das billigste, also flexibelste $v_0$, für $o_1$ das Fahrzeug $v_1$ usw. und findet $\lceil n/2\rceil$ von $n$ Paaren; $\rho\to 1/2$. Kein deterministisches Verfahren ist im Worst Case besser als $1/2$ (Karp–Vazirani–Vazirani 1990).
 
-**Ranking (Karp–Vazirani–Vazirani 1990).** Ziehe eine gleichverteilte Rangfolge $\sigma$ der Fahrzeuge; jeder Auftrag nimmt das bestplatzierte freie Fahrzeug in $N(o)$. Dann ist $\mathbb{E}|M|\ge (1-1/e)\,\nu\approx 0{,}632\,\nu$ gegen jede Reihenfolge $\pi$ (Beweis über Primal-Dual, Devanur–Jain–Kleinberg 2013). Die Schranke ist scharf; auf der Treppe nähert sich $\mathbb{E}|M|/n$ von oben $1-1/e$. Ranking ignoriert die Kosten.
+**Ranking (Karp–Vazirani–Vazirani 1990).** Ziehe eine gleichverteilte Rangfolge $\sigma$ der Fahrzeuge; jeder Auftrag nimmt das bestplatzierte freie Fahrzeug in $N(o)$. Dann ist $\mathbb{E}|M|\ge (1-1/e)\,\nu\approx 0{,}632\,\nu$ (bis auf Terme kleinerer Ordnung; Primal-Dual-Beweis ohne diese Terme: Devanur–Jain–Kleinberg 2013) für jede Reihenfolge $\pi$, die ohne Kenntnis von $\sigma$ festliegt; gegen eine Reihenfolge, die auf die bisherigen Entscheidungen reagiert, gilt das nicht. Die Schranke ist scharf; auf der Treppe nähert sich $\mathbb{E}|M|/n$ von oben $1-1/e$. Ranking ignoriert die Kosten.
 
-**Batching.** Alle $w$ Ankünfte löst die Ungarische Methode den Stapel optimal für die noch freien Fahrzeuge. Fenster $1$ ist Greedy, Fenster $\ge m$ das Offline-Optimum. Im Mittel wächst der Quotient mit $w$, je Karte nicht (Stapel-Optimum wählt die billigen, also flexiblen Fahrzeuge, die Falle kehrt wieder).
+**Batching.** Alle $w$ Ankünfte löst die Ungarische Methode den Stapel optimal für die noch freien Fahrzeuge. Fenster $1$ ist Greedy, Fenster $\ge m$ das Offline-Optimum. Über die gerechneten Fenster $1, 2, 5, 10, m$ wächst der mittlere Quotient; für jedes $w$ gilt das nicht, und je Karte auch nicht.
 
 **Mit Zeit.** Auftrag $j$ trifft zur Minute $a_j$ ein; ein zugeordnetes Fahrzeug ist $D$ Minuten belegt und steht danach am Ort von $j$. Offline (Zuordnung bei Ankunft) ist ein Min-Cost-Flow: Quelle $\to$ Fahrzeug $\to(\text{in}_j\to\text{out}_j\to\text{in}_k\to\cdots)\to$ Senke, $\text{in}_j\to\text{out}_j$ mit Kosten $-L$, $L=1+m\cdot 142$, und $\text{out}_j\to\text{in}_k$ genau wenn $a_k\ge a_j+D$ und $k$ von $j$ aus erreichbar ist; $n$ Flusseinheiten, eine je Fahrzeug.
 

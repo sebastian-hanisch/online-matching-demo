@@ -3,7 +3,7 @@
 
 Das Ziel ist lexikografisch (erst Paare, dann Kosten). Die Güte einer Online-Regel steht deshalb in zwei Zahlen: dem **Gütequotient der Paare** (Online-Paare geteilt durch die Paare
 des Offline-Optimums der Ungarischen Methode, je Karte) und der **Prämie** der Kosten gegenüber der billigsten Paarung mit derselben Paarzahl (Grenzkosten der Ungarischen Methode).
-"Wettbewerbsverhältnis" gibt es nur für die Paare; für Kosten lässt sich kein festes Verhältnis angeben. Mittel, Median und die schlechteste Karte stehen zusammen.
+"Wettbewerbsverhältnis" gibt es nur für die Paare; für Kosten bildet die Demo keines. Mittel, Median und die schlechteste Karte stehen zusammen.
 """
 
 import math

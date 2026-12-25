@@ -76,6 +76,18 @@ def test_window_sweep_is_monotone_on_average_but_not_per_map():
     near(rows[3]["q_worst"], 0.75, 0.0001)
 
 
+def test_window_mean_is_not_monotone_over_every_window():
+    q = {r["w"]: r["q_mean"] for r in ev.window_sweep(20, 20, 40, 0, "random", windows=(10, 13))}
+    near(q[10], 0.934, 0.0005)
+    near(q[13], 0.919, 0.0005)
+    assert q[13] < q[10]                                                                       # "von Fenster 10 auf 13 fällt es von 0,934 auf 0,919"
+
+
+def test_some_windows_below_n_help_on_the_stairs():
+    batch = ev.staircase_arrivals(20, w_list=(3, 7, 19))["batch"]
+    assert batch == {3: 11, 7: 13, 19: 19, 20: 20}                                             # "andere Fenster helfen teilweise"
+
+
 # --- Ankunftsmodelle -------------------------------------------------------------------------------------------------------------------
 
 def test_flexible_first_hurts_greedy_but_nowhere_near_one_half():
