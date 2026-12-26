@@ -137,6 +137,21 @@ Das kostet etwas, und die Demo misst, wie viel. Die einfachste Regel, **Greedy**
 **Ranking** zieht dazu eine zufällige feste Rangfolge der Fahrzeuge und erreicht im Erwartungswert mindestens **1 − 1/e ≈ 63 %** der möglichen Paare, für jede Reihenfolge, die ohne Kenntnis der gezogenen Rangfolge festliegt. **Batching** sammelt ein paar Aufträge und löst diesen Stapel optimal. Und wenn Fahrzeuge nach der Fahrt **wieder frei werden**, kommt eine Zeitdimension dazu.
 """
 )
+
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/auftraege-sofort-vergeben-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Stellen Sie sich eine Disponentin vor, bei der die Aufträge nacheinander eintreffen. Jeden muss sie sofort einem freien Fahrzeug zusagen oder ablehnen, und eine Zusage bleibt. Weil sie die späteren Aufträge nicht kennt, kann sie gerade das Fahrzeug verbrauchen, das später fehlt.
+
+Gegen den ungünstigen Fall hilft ein Los: Man lost vorab eine Rangfolge der Fahrzeuge aus und hält sie ein. Dann ist auch im ungünstigsten Fall, im Mittel über die Lose, mehr zugesichert als mit jeder festen Regel, solange niemand die Aufträge nach dem Los ausrichtet. Die Fahrten werden aber oft länger.
+
+Die Demo vergleicht solche Regeln und das Sammeln mehrerer Aufträge mit der besten Einteilung bei vollem Vorwissen. Es ist ein stark vereinfachtes Modell mit synthetischen Daten.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/auftraege-sofort-vergeben-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
 st.caption(
     "Anders als die Fall-Demos im Portfolio, die an einem Anwendungsfall mehrere Verfahren vergleichen, zeigt diese Demo - siebtes Stück der Matching-Linie der \"Konzepte\"-Reihe, unabhängiger Ast neben der Kostenlinie - **ein** Konzept an einem wachsenden Beispiel. "
     "Das Ziel ist lexikografisch wie in den Vorgängerdemos: **erst möglichst viele Paare, dann geringe Kosten**. Die Güte steht deshalb in zwei Zahlen: dem **Gütequotient der Paare** (Online-Paare geteilt durch die Paare des Optimums) und der **Prämie** der Kosten gegenüber der billigsten Paarung mit derselben Paarzahl. "
@@ -537,6 +552,28 @@ st.caption("Die Matching-Linie ist inzwischen vollständig gebaut (13 Stücke): 
 st.markdown("---")
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/auftraege-sofort-vergeben-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind Fahrzeuge $V$, die vorab bekannt sind, und Aufträge $O$, die in einer Reihenfolge $\pi$ eintreffen. Jeder wird beim Eintreffen sofort und endgültig einem erreichbaren freien Fahrzeug zugeordnet oder abgelehnt. Gesucht ist eine Regel, die zuerst möglichst viele Paare und dann möglichst geringe Kosten erreicht.
+
+| Symbol | Bedeutung |
+|---|---|
+| $V$, $O$ | Menge der Fahrzeuge bzw. der Aufträge |
+| $\pi$ | Reihenfolge, in der die Aufträge eintreffen |
+| $N(o)$ | Fahrzeuge, die den Auftrag $o$ erreichen |
+| $M$, $c(M)$ | Zuordnung (Matching) und ihre Kostensumme |
+| $\nu$ | größte mögliche Paarzahl, wenn alles vorab bekannt ist |
+| $\rho$ | Gütequotient: erreichte Paare geteilt durch $\nu$ |
+| $W_i$ | Mehrkosten, um von $i-1$ auf $i$ Paare zu kommen (Ungarische Methode) |
+| $\sigma$ | ausgeloste Rangfolge der Fahrzeuge bei Ranking |
+| $w$ | Zahl der Aufträge, die Batching vor einer Entscheidung sammelt |
+| $D$ | Belegungszeit eines Fahrzeugs im Modell mit Zeit |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/auftraege-sofort-vergeben-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Modell.** Bipartiter Graph mit Fahrzeugen $V$ (vorab bekannt) und Aufträgen $O$, die in einer Reihenfolge $\pi$ eintreffen; ein Paar $(v,o)$ ist möglich, wenn die Fahrzeit höchstens die Reichweite beträgt. Beim Eintreffen von $o$ sieht die Regel nur seine Nachbarn $N(o)$ und die früheren Entscheidungen und wählt sofort und unwiderruflich ein freies $v\in N(o)$ oder lehnt ab. Ziel: erst $|M|$ maximal, dann $c(M)$ minimal (lexikografisch).
